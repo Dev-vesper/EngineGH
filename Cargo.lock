@@ -2038,6 +2038,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "tests"
+version = "0.1.0"
+dependencies = [
+ "benchmark",
+ "engine_camera",
+ "engine_raycast",
+ "engine_render",
+ "engine_scene",
+ "engine_time",
+ "glam",
+]
+
+[[package]]
 name = "thiserror"
 version = "1.0.69"
 source = "registry+https://github.com/rust-lang/crates.io-index"

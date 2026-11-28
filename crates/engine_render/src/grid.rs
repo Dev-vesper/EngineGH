@@ -45,16 +45,3 @@ pub fn build_grid(half: i32, major_every: i32) -> Vec<LineVertex> {
     v.extend(axis([0.0, 0.0, 0.0], [0.0, h / 10.0, 0.0], AXIS_Y));
     v
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn grid_vertex_count_matches_capacity_formula() {
-        let g = build_grid(100, 10);
-        // 200 non-axis indices * 4 vertices + 3 axes * 2 vertices.
-        assert_eq!(g.len(), 200 * 4 + 6);
-        assert_eq!(g.len() % 2, 0);
-    }
-}

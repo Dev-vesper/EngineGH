@@ -1,14 +1,8 @@
-mod cli;
-mod orchestrator;
-mod report;
-mod runner;
-mod scenario;
-mod stats;
-
 use std::cell::RefCell;
 use std::process::ExitCode;
 use std::rc::Rc;
 
+use benchmark::{cli, orchestrator, runner};
 use engine_platform::WindowConfig;
 
 /// Heap numbers in the report come from this allocator (cost: two relaxed atomics per allocation).

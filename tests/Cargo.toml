@@ -1,0 +1,14 @@
+[package]
+name = "tests"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dev-dependencies]
+glam.workspace = true
+engine_camera.workspace = true
+engine_raycast.workspace = true
+engine_render.workspace = true
+engine_scene.workspace = true
+engine_time.workspace = true
+benchmark = { path = "../apps/benchmark" }
