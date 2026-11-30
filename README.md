@@ -11,7 +11,8 @@ crates/   خود انجین (کتابخانه‌ها)
   engine_camera     دوربین fly (+ `screen_ray`)
   engine_raycast    ابزار ray casting (فقط glam): Ray، Aabb، تقاطع با مکعب، پرتو از پیکسل صفحه
   engine_time       FixedTimestep و SimControl (مکث / گام‌به‌گام / سرعت زمان)
-  engine_scene      کامپوننت‌ها (Transform...) و سیستم‌های اتصال ECS به رندر
+  engine_tetve      کانتینر باینری `.tetve` (هدر، چانک، فهرست انتهایی، CRC، LZ4) — مستقل از ECS
+  engine_scene      کامپوننت‌ها (Transform...)، اتصال ECS به رندر، ذخیره/بارگذاری صحنه روی `.tetve`
   engine_memory     ردیاب heap
   engine_editor     ادیتور ImGui داخل برنامه (پنل‌ها)
   engine_app        لایه‌ی چارچوب: پنجره + رندر + ادیتور + ECS پشت trait ‏`Game`
@@ -20,6 +21,7 @@ games/    بازی‌ها (هر پوشه یک برنامه)
   sandbox           بازی نمونه و الگوی بازی‌های جدید
 apps/     ابزارها
   benchmark         بنچمارک انتها‌به‌انتها با خروجی JSON
+  tetve             ابزار خط فرمان برای بازرسی فایل‌های `.tetve`
 benchmarks/results/ گزارش‌های بنچمارک
 ```
 
@@ -51,6 +53,7 @@ cargo run -p mygame --release
 - **F1**: نمایش/پنهان‌کردن ادیتور
 - **کلیک چپ روی یک شیء**: انتخاب (کلیک روی فضای خالی، انتخاب را پاک می‌کند)
 - **نگه‌داشتن دکمه‌ی راست ماوس**: نگاه کردن (ماوس قفل می‌شود و UI آن را نمی‌بیند)؛ **Esc**: آزاد کردن ماوس (اگر آزاد بود، خروج)
+- **F5 / F9** (یا منوی Engine): ذخیره / بارگذاری صحنه در `GameConfig::scene_path` (پیش‌فرض `scenes/main.tetve`)
 - **WASD / Space / Ctrl / Shift**: حرکت دوربین
 
 برای بازی‌هایی که می‌خواهند با کلیک چپ ماوس را قفل کنند: `GameConfig { grab_mode: GrabMode::ClickLeft, .. }`.
@@ -61,6 +64,34 @@ cargo run -p mygame --release
 ```bash
 cargo run -p mygame --release --no-default-features
 ```
+
+## فرمت `.tetve` و ذخیره/بارگذاری صحنه
+
+فایل‌های پروژه و صحنه باینری هستند (مشخصات کامل: `docs/TETVE.md`): هدر ۳۲ بایتی، چانک‌های تراز ۱۶ بایت، فهرست (TOC) و footer در انتها، CRC32 برای هر ساختار، فشرده‌سازی LZ4 برای هر چانک، و چانک‌های ناشناس اختیاری رد می‌شوند تا فایل‌های جدیدتر با ابزار قدیمی‌تر خوانده شوند. داده‌ی entityها ستونی و گروه‌بندی‌شده بر اساس مجموعه‌ی کامپوننت‌ها (مثل آرکتایپ) ذخیره می‌شود و بارگذاری هر جدول یک عملیات دسته‌ای است.
+
+کامپوننت بازی با پیاده‌سازی `Persist` ذخیره‌پذیر می‌شود: یک «رکورد» `repr(C)` با اندازه‌ی ثابت و فیلدهای صریح (جدا از چیدمان حافظه).
+
+```rust
+struct Spin(f32);
+
+impl Persist for Spin {
+    const NAME: &'static str = "Spin";   // نام = هویت پایدار در فایل؛ بعداً عوضش نکنید
+    type Record = f32;                    // هر نوع Pod با اندازه‌ی ثابت
+    fn to_record(&self) -> f32 { self.0 }
+    fn from_record(r: &f32) -> Self { Self(*r) }
+}
+
+fn setup(&mut self, engine: &mut Engine) {
+    engine.registry.register::<Spin>();
+}
+```
+
+- بارگذاری اتمیک است و همه‌ی offsetها و اندازه‌ها قبل از استفاده اعتبارسنجی می‌شوند؛ فایل خراب یا جعلی خطا می‌دهد، نه crash.
+- اگر چیدمان یک کامپوننت در فایل با build فعلی فرق کند (اندازه یا `LAYOUT_VERSION`)، بارگذاری رد می‌شود، نه اینکه اشتباه خوانده شود.
+- کامپوننت ناشناس در فایل رد و گزارش می‌شود.
+- `PreviousTransform` ذخیره نمی‌شود و موقع بارگذاری ساخته می‌شود.
+- ذخیره با فایل موقت و rename انجام می‌شود.
+- بازرسی فایل: `cargo run -p tetve -- info scenes/main.tetve` (یا `verify`).
 
 ## بنچمارک
 
@@ -85,3 +116,7 @@ cargo test --workspace   # همه‌چیز
 ## نیازمندی‌ها
 
 Rust جدید (wgpu 30)، کامپایلر C++ (برای ImGui). روی دبیان: `build-essential`.
+
+## لایسنس
+
+BSD 2-Clause (فایل `LICENSE`)؛ `license = "BSD-2-Clause"` در `[workspace.package]` تنظیم شده و همه‌ی crateها آن را به ارث می‌برند. هنگام توزیع باینری، اعلان‌های لایسنس وابستگی‌ها (بیشتر MIT/Apache-2.0) هم باید همراه آن بیاید.

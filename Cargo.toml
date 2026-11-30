@@ -5,6 +5,7 @@ members = ["crates/*", "apps/*", "games/*", "tests"]
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
+license = "BSD-2-Clause"
 
 [workspace.dependencies]
 glam = { version = "0.34", features = ["bytemuck"] }
@@ -15,6 +16,7 @@ bytemuck = { version = "1", features = ["derive"] }
 pollster = "1"
 log = "0.4"
 env_logger = "0.11"
+# Benchmark reports only (human-readable JSON); scenes use the binary .tetve format.
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
@@ -26,6 +28,7 @@ engine_platform = { path = "crates/engine_platform" }
 engine_raycast = { path = "crates/engine_raycast" }
 engine_render = { path = "crates/engine_render" }
 engine_scene = { path = "crates/engine_scene" }
+engine_tetve = { path = "crates/engine_tetve" }
 engine_time = { path = "crates/engine_time" }
 
 [profile.dev]

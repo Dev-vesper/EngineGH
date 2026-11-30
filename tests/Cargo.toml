@@ -2,6 +2,7 @@
 name = "tests"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish = false
 
 [dev-dependencies]
@@ -11,4 +12,6 @@ engine_raycast.workspace = true
 engine_render.workspace = true
 engine_scene.workspace = true
 engine_time.workspace = true
+engine_tetve.workspace = true
+crc32fast = "1"
 benchmark = { path = "../apps/benchmark" }

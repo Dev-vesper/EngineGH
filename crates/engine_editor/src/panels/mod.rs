@@ -25,6 +25,7 @@ pub(crate) struct PanelContext<'a> {
     pub stats: &'a FrameStats,
     pub memory: &'a MemoryStats,
     pub adapter: &'a str,
+    pub notice: Option<&'a str>,
 }
 
 /// A titled, closable window placed once on first use that always fits its content (panels
@@ -97,6 +98,13 @@ pub(crate) fn draw_all(
 fn draw_menu_bar(ui: &Ui, state: &mut EditorState, cx: &PanelContext<'_>, out: &mut EditorOutput) {
     ui.main_menu_bar(|| {
         if let Some(_menu) = ui.begin_menu("Engine") {
+            if ui.menu_item("Save scene (F5)") {
+                out.save_scene = true;
+            }
+            if ui.menu_item("Load scene (F9)") {
+                out.load_scene = true;
+            }
+            ui.separator();
             if ui.menu_item("Reset camera") {
                 out.reset_camera = true;
             }
@@ -116,5 +124,8 @@ fn draw_menu_bar(ui: &Ui, state: &mut EditorState, cx: &PanelContext<'_>, out: &
             ui.menu_item_toggle_no_shortcut("Controls", &mut p.help, true);
         }
         ui.text_disabled(format!("  {:.0} FPS", cx.stats.fps()));
+        if let Some(notice) = cx.notice {
+            ui.text(format!("   {notice}"));
+        }
     });
 }

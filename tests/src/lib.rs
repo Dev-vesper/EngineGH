@@ -7,4 +7,5 @@ mod camera;
 mod raycast;
 mod render;
 mod scene;
+mod tetve;
 mod time;

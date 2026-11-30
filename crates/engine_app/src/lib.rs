@@ -5,10 +5,12 @@
 
 mod app;
 mod controls;
+mod scene_io;
 #[cfg(feature = "editor")]
 mod editor_bridge;
 
 pub use controls::fly_camera;
+pub use engine_scene::{LoadReport, SceneError, SceneRegistry};
 
 /// Everything a game normally needs, in one import.
 pub mod prelude {
@@ -18,7 +20,7 @@ pub mod prelude {
     pub use engine_raycast::{Aabb, Ray};
     pub use engine_render::{Environment, RendererConfig};
     pub use engine_scene::{
-        spawn_cube, Entity, PreviousTransform, RenderCube, Transform, World,
+        LoadReport, Persist, SceneError, SceneRegistry, spawn_cube, Entity, PreviousTransform, RenderCube, Transform, World,
     };
     pub use engine_time::SimControl;
     pub use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
@@ -28,6 +30,7 @@ use engine_camera::FlyCamera;
 use engine_render::{Environment, RendererConfig};
 use engine_platform::GrabMode;
 use engine_scene::{Entity, World};
+use std::path::PathBuf;
 use engine_time::SimControl;
 use glam::Vec3;
 
@@ -58,6 +61,8 @@ pub struct GameConfig {
     pub fixed_hz: f64,
     /// How the mouse is captured for camera look (default: hold the right button).
     pub grab_mode: GrabMode,
+    /// Where the editor's Save / Load scene (F5 / F9) read and write.
+    pub scene_path: PathBuf,
     pub renderer: RendererConfig,
 }
 
@@ -68,6 +73,7 @@ impl Default for GameConfig {
             window_size: (1280.0, 720.0),
             fixed_hz: 60.0,
             grab_mode: GrabMode::default(),
+            scene_path: PathBuf::from("scenes/main.tetve"),
             renderer: RendererConfig::default(),
         }
     }
@@ -81,6 +87,8 @@ pub struct Engine {
     pub sim: SimControl,
     /// Entity picked in the viewport (editor); also settable by game code.
     pub selected: Option<Entity>,
+    /// Components a scene file can contain. Register your own in `Game::setup`.
+    pub registry: SceneRegistry,
     /// Set to `true` to close the game after the current frame.
     pub quit: bool,
 }
@@ -93,6 +101,7 @@ impl Engine {
             env: Environment::default(),
             sim: SimControl::default(),
             selected: None,
+            registry: SceneRegistry::with_engine_components(),
             quit: false,
         }
     }

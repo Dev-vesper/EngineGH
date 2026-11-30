@@ -1,0 +1,9 @@
+[package]
+name = "tetve"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+engine_scene.workspace = true
+engine_tetve.workspace = true

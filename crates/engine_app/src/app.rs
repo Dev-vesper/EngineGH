@@ -30,7 +30,9 @@ pub(crate) struct EngineApp<G: Game> {
     pub(crate) instances: Vec<Instance>,
     pub(crate) entities: Vec<Entity>,
     #[cfg(feature = "editor")]
-    editor: Option<Editor>,
+    pub(crate) editor: Option<Editor>,
+    #[cfg(feature = "editor")]
+    pub(crate) scene_path: std::path::PathBuf,
     /// Last known cursor position in physical pixels (for picking).
     #[cfg(feature = "editor")]
     cursor: Option<glam::Vec2>,
@@ -53,6 +55,8 @@ impl<G: Game> EngineApp<G> {
             entities: Vec::new(),
             #[cfg(feature = "editor")]
             editor: None,
+            #[cfg(feature = "editor")]
+            scene_path: config.scene_path,
             #[cfg(feature = "editor")]
             cursor: None,
         }

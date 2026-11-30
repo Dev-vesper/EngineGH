@@ -10,6 +10,7 @@ mod stats;
 
 use std::fmt;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use dear_imgui_rs::{ConfigFlags, Context};
 use dear_imgui_wgpu::{FramebufferExtent, WgpuInitInfo, WgpuRenderer};
@@ -23,6 +24,8 @@ use winit::window::{Window, WindowId};
 use engine_memory::MemorySampler;
 pub use state::{EditorOutput, InspectorData, SceneOp, SelectRequest};
 pub use stats::FrameStats;
+
+const NOTICE_DURATION: Duration = Duration::from_secs(5);
 
 #[derive(Debug)]
 pub struct EditorError(String);
@@ -44,6 +47,11 @@ pub struct Editor {
     visible: bool,
     /// The mouse is captured by the game view; UI pointer/key input is being ignored.
     input_blocked: bool,
+    /// F5 / F9 pressed since the last frame; merged into `EditorOutput` by `draw`.
+    pending_save: bool,
+    pending_load: bool,
+    /// Short status message shown in the menu bar, with its creation time.
+    notice: Option<(String, Instant)>,
     state: EditorState,
     stats: FrameStats,
     memory: MemorySampler,
@@ -81,6 +89,9 @@ impl Editor {
             window,
             visible: true,
             input_blocked: false,
+            pending_save: false,
+            pending_load: false,
+            notice: None,
             state: EditorState::default(),
             stats: FrameStats::new(),
             memory: MemorySampler::new(),
@@ -99,6 +110,23 @@ impl Editor {
             {
                 self.visible = !self.visible;
                 return true;
+            }
+        }
+        if self.visible {
+            if let WindowEvent::KeyboardInput { event: key, .. } = event {
+                if key.state == ElementState::Pressed && !key.repeat {
+                    match key.physical_key {
+                        PhysicalKey::Code(KeyCode::F5) => {
+                            self.pending_save = true;
+                            return true;
+                        }
+                        PhysicalKey::Code(KeyCode::F9) => {
+                            self.pending_load = true;
+                            return true;
+                        }
+                        _ => {}
+                    }
+                }
             }
         }
         if !self.visible {
@@ -137,6 +165,11 @@ impl Editor {
         self.visible
     }
 
+    /// Shows `message` in the menu bar for a few seconds.
+    pub fn notify(&mut self, message: impl Into<String>) {
+        self.notice = Some((message.into(), Instant::now()));
+    }
+
     pub fn update_stats(&mut self, dt: f32) {
         self.stats.push(dt);
     }
@@ -157,12 +190,22 @@ impl Editor {
             return;
         }
 
+        out.save_scene |= std::mem::take(&mut self.pending_save);
+        out.load_scene |= std::mem::take(&mut self.pending_load);
+        if self.notice.as_ref().is_some_and(|(_, at)| at.elapsed() > NOTICE_DURATION) {
+            self.notice = None;
+        }
         let memory = *self.memory.update();
         let ui = self.context.frame();
         panels::draw_all(
             ui,
             &mut self.state,
-            &panels::PanelContext { stats: &self.stats, memory: &memory, adapter: &self.adapter_label },
+            &panels::PanelContext {
+                stats: &self.stats,
+                memory: &memory,
+                adapter: &self.adapter_label,
+                notice: self.notice.as_ref().map(|(m, _)| m.as_str()),
+            },
             data,
             out,
         );

@@ -8,6 +8,13 @@ use crate::app::EngineApp;
 use crate::Game;
 
 impl<G: Game> EngineApp<G> {
+    fn notify(&mut self, message: String) {
+        log::info!("{message}");
+        if let Some(editor) = self.editor.as_mut() {
+            editor.notify(message);
+        }
+    }
+
     pub(crate) fn apply_editor_output(&mut self, out: EditorOutput) {
         if let Some(r) = self.renderer.as_mut() {
             if let Some(vsync) = out.vsync {
@@ -24,6 +31,27 @@ impl<G: Game> EngineApp<G> {
             self.engine.env = self.initial_env;
         }
         self.engine.quit |= out.quit;
+
+        if out.save_scene {
+            let message = match self.engine.save_scene(&self.scene_path) {
+                Ok(n) => format!("Saved {n} entities to {}", self.scene_path.display()),
+                Err(e) => format!("Save failed: {e}"),
+            };
+            self.notify(message);
+        }
+        if out.load_scene {
+            let message = match self.engine.load_scene(&self.scene_path) {
+                Ok(report) => {
+                    if !report.unknown_components.is_empty() {
+                        log::warn!("scene had unknown components (skipped): {:?}", report.unknown_components);
+                    }
+                    format!("Loaded {} entities from {}", report.entities, self.scene_path.display())
+                }
+                Err(e) => format!("Load failed: {e}"),
+            };
+            self.notify(message);
+            return; // entity indices of this frame are stale after a load
+        }
 
         // Scene indices refer to this frame's `entities` (see `EngineApp::render`).
         let world = &mut self.engine.world;

@@ -45,6 +45,8 @@ pub struct EditorOutput {
     pub msaa: Option<u32>,
     pub reset_camera: bool,
     pub reset_environment: bool,
+    pub save_scene: bool,
+    pub load_scene: bool,
     pub quit: bool,
     /// At most one scene edit per frame.
     pub scene: SceneOp,

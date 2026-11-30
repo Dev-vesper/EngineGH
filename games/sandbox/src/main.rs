@@ -5,13 +5,28 @@ use engine_app::prelude::*;
 
 engine_app::track_memory!();
 
-/// Angular velocity around world Y in rad/s. A component is just a struct.
+/// Angular velocity around world Y in rad/s. A component is just a struct; implement `Persist`
+/// to make it saveable (and register it in `setup`).
 struct Spin(f32);
+
+impl Persist for Spin {
+    const NAME: &'static str = "Spin";
+    type Record = f32; // on-disk form: any fixed-size plain-old-data type
+
+    fn to_record(&self) -> f32 {
+        self.0
+    }
+
+    fn from_record(record: &f32) -> Self {
+        Self(*record)
+    }
+}
 
 struct SandboxGame;
 
 impl Game for SandboxGame {
     fn setup(&mut self, engine: &mut Engine) {
+        engine.registry.register::<Spin>();
         populate(&mut engine.world);
     }
 
