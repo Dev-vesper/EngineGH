@@ -1,3 +1,5 @@
+use std::path::{Path, PathBuf};
+
 use engine_camera::FlyCamera;
 use engine_render::{Environment, Instance, RenderStatus};
 use engine_time::SimControl;
@@ -13,6 +15,8 @@ pub struct InspectorData<'a> {
     pub instances: &'a [Instance],
     /// Selected object as an index into `instances` for this frame.
     pub selected: Option<usize>,
+    /// Scene file currently associated with the editor (target of Save / Reload).
+    pub scene_path: &'a Path,
     pub render: RenderStatus,
 }
 
@@ -45,8 +49,14 @@ pub struct EditorOutput {
     pub msaa: Option<u32>,
     pub reset_camera: bool,
     pub reset_environment: bool,
+    /// Save to the current scene path (F5).
     pub save_scene: bool,
+    /// Reload the current scene path (F9).
     pub load_scene: bool,
+    /// File chosen in the Open dialog.
+    pub open_scene: Option<PathBuf>,
+    /// File chosen in the Save As dialog.
+    pub save_scene_as: Option<PathBuf>,
     pub quit: bool,
     /// At most one scene edit per frame.
     pub scene: SceneOp,
@@ -95,6 +105,8 @@ impl Default for SceneSelection {
 
 #[derive(Default)]
 pub(crate) struct EditorState {
+    /// File dialog the menu asked for; opened by `Editor::draw`.
+    pub dialog_request: Option<crate::file_dialog::Purpose>,
     pub panels: PanelVisibility,
     pub selection: SceneSelection,
 }

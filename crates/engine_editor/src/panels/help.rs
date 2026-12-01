@@ -8,7 +8,8 @@ pub(super) fn draw(ui: &Ui) {
     ui.text("Space / Ctrl        up / down");
     ui.text("Shift               fast");
     ui.text("F1                  show / hide editor");
-    ui.text("F5 / F9             save / load scene");
+    ui.text("F5 / F9             save / reload current scene");
+    ui.text("Engine menu         open / save as (file dialog)");
     ui.separator();
     ui.text_disabled("While the mouse is captured (right button held) the UI ignores it.");
 }

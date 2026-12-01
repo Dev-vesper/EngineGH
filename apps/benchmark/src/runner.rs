@@ -13,6 +13,8 @@ use glam::Vec3;
 
 #[cfg(feature = "editor")]
 use engine_editor::{Editor, EditorOutput, InspectorData};
+#[cfg(feature = "editor")]
+use engine_time::SimControl;
 
 use crate::report::{AdapterReport, ChildOutput, EnvironmentReport, MemoryReport, Measurements, ScenarioSpec};
 use crate::scenario::{self, Scene};
@@ -202,10 +204,14 @@ impl App for BenchApp {
         let t0 = Instant::now();
         #[cfg(feature = "editor")]
         let presented = if let Some(editor) = self.editor.as_mut() {
+            let mut sim = SimControl::default();
             let mut data = InspectorData {
                 camera: &mut self.camera,
                 env: &mut self.env,
+                sim: &mut sim,
                 instances: &self.scene.instances,
+                selected: None,
+                scene_path: std::path::Path::new(""),
                 render: status,
             };
             // The benchmark scene is fixed: UI requests are discarded.

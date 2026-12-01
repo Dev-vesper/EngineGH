@@ -179,6 +179,7 @@ dependencies = [
  "engine_memory",
  "engine_platform",
  "engine_render",
+ "engine_time",
  "env_logger",
  "glam",
  "log",
@@ -417,6 +418,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 
 [[package]]
+name = "dear-file-browser"
+version = "0.23.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "64d1ccf436a470230d0490bf1d22a3ad6145861f160ab59e4d3edf80aa0edc51"
+dependencies = [
+ "dear-imgui-rs",
+ "indexmap",
+ "jiff",
+ "regex",
+ "rustix 1.1.6",
+ "thiserror 2.0.21",
+ "web-time",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "dear-imgui-build-support"
 version = "0.23.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -550,12 +567,14 @@ dependencies = [
 name = "engine_editor"
 version = "0.1.0"
 dependencies = [
+ "dear-file-browser",
  "dear-imgui-rs",
  "dear-imgui-wgpu",
  "dear-imgui-winit",
  "engine_camera",
  "engine_memory",
  "engine_render",
+ "engine_scene",
  "engine_time",
  "glam",
  "log",
@@ -877,10 +896,14 @@ checksum = "c5e77cbfb9fff4798e283c2d69dff39fc2c45e7da017e5ce95b654e46ea41236"
 dependencies = [
  "jiff-core",
  "jiff-static",
+ "jiff-tzdb-platform",
+ "js-sys",
  "log",
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
+ "wasm-bindgen",
+ "windows-link",
 ]
 
 [[package]]
@@ -902,6 +925,21 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "jiff-tzdb"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "12e71a1b68a875a44a33bb7a1dd84392cb77145a3367a552a3cfe6a4f5cf3afc"
+
+[[package]]
+name = "jiff-tzdb-platform"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc65b284afcfa8f6cf189c7274c805505314a7ab975c60e1f548bff56525420e"
+dependencies = [
+ "jiff-tzdb",
 ]
 
 [[package]]

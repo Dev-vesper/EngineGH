@@ -170,6 +170,7 @@ impl<G: Game> App for EngineApp<G> {
                 sim: &mut self.engine.sim,
                 instances: &self.instances,
                 selected,
+                scene_path: &self.scene_path,
                 render: status,
             };
             let mut out = EditorOutput::default();

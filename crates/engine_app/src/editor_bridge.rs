@@ -1,5 +1,7 @@
 //! Applies the requests the editor produced during a frame (see `engine_editor::EditorOutput`).
 
+use std::path::PathBuf;
+
 use engine_editor::{EditorOutput, SceneOp, SelectRequest};
 use engine_scene::{spawn_cube, PreviousTransform, RenderCube, Transform};
 use glam::Vec3;
@@ -13,6 +15,35 @@ impl<G: Game> EngineApp<G> {
         if let Some(editor) = self.editor.as_mut() {
             editor.notify(message);
         }
+    }
+
+    /// Saves to `path`; on success `path` becomes the current scene.
+    fn save_scene_to(&mut self, path: PathBuf) {
+        let message = match self.engine.save_scene(&path) {
+            Ok(n) => {
+                let message = format!("Saved {n} entities to {}", path.display());
+                self.scene_path = path;
+                message
+            }
+            Err(e) => format!("Save failed: {e}"),
+        };
+        self.notify(message);
+    }
+
+    /// Loads `path`; on success `path` becomes the current scene. A failed load changes nothing.
+    fn load_scene_from(&mut self, path: PathBuf) {
+        let message = match self.engine.load_scene(&path) {
+            Ok(report) => {
+                if !report.unknown_components.is_empty() {
+                    log::warn!("scene had unknown components (skipped): {:?}", report.unknown_components);
+                }
+                let message = format!("Loaded {} entities from {}", report.entities, path.display());
+                self.scene_path = path;
+                message
+            }
+            Err(e) => format!("Load failed: {e}"),
+        };
+        self.notify(message);
     }
 
     pub(crate) fn apply_editor_output(&mut self, out: EditorOutput) {
@@ -32,25 +63,18 @@ impl<G: Game> EngineApp<G> {
         }
         self.engine.quit |= out.quit;
 
+        // File operations. A load replaces the world, so this frame's entity indices are stale
+        // afterwards and the remaining requests are dropped.
         if out.save_scene {
-            let message = match self.engine.save_scene(&self.scene_path) {
-                Ok(n) => format!("Saved {n} entities to {}", self.scene_path.display()),
-                Err(e) => format!("Save failed: {e}"),
-            };
-            self.notify(message);
+            self.save_scene_to(self.scene_path.clone());
         }
-        if out.load_scene {
-            let message = match self.engine.load_scene(&self.scene_path) {
-                Ok(report) => {
-                    if !report.unknown_components.is_empty() {
-                        log::warn!("scene had unknown components (skipped): {:?}", report.unknown_components);
-                    }
-                    format!("Loaded {} entities from {}", report.entities, self.scene_path.display())
-                }
-                Err(e) => format!("Load failed: {e}"),
-            };
-            self.notify(message);
-            return; // entity indices of this frame are stale after a load
+        if let Some(path) = out.save_scene_as {
+            self.save_scene_to(path);
+        }
+        let reload = out.load_scene.then(|| self.scene_path.clone());
+        if let Some(path) = out.open_scene.or(reload) {
+            self.load_scene_from(path);
+            return;
         }
 
         // Scene indices refer to this frame's `entities` (see `EngineApp::render`).

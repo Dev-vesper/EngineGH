@@ -13,6 +13,7 @@ use dear_imgui_rs::{Condition, Ui, WindowFlags};
 use engine_memory::MemoryStats;
 use glam::Vec3;
 
+use crate::file_dialog::Purpose;
 use crate::state::{EditorOutput, EditorState, InspectorData};
 use crate::stats::FrameStats;
 
@@ -26,6 +27,7 @@ pub(crate) struct PanelContext<'a> {
     pub memory: &'a MemoryStats,
     pub adapter: &'a str,
     pub notice: Option<&'a str>,
+    pub scene_path: &'a std::path::Path,
 }
 
 /// A titled, closable window placed once on first use that always fits its content (panels
@@ -98,10 +100,16 @@ pub(crate) fn draw_all(
 fn draw_menu_bar(ui: &Ui, state: &mut EditorState, cx: &PanelContext<'_>, out: &mut EditorOutput) {
     ui.main_menu_bar(|| {
         if let Some(_menu) = ui.begin_menu("Engine") {
+            if ui.menu_item("Open scene...") {
+                state.dialog_request = Some(Purpose::Open);
+            }
             if ui.menu_item("Save scene (F5)") {
                 out.save_scene = true;
             }
-            if ui.menu_item("Load scene (F9)") {
+            if ui.menu_item("Save scene as...") {
+                state.dialog_request = Some(Purpose::SaveAs);
+            }
+            if ui.menu_item("Reload scene (F9)") {
                 out.load_scene = true;
             }
             ui.separator();
@@ -124,6 +132,9 @@ fn draw_menu_bar(ui: &Ui, state: &mut EditorState, cx: &PanelContext<'_>, out: &
             ui.menu_item_toggle_no_shortcut("Controls", &mut p.help, true);
         }
         ui.text_disabled(format!("  {:.0} FPS", cx.stats.fps()));
+        if let Some(name) = cx.scene_path.file_name() {
+            ui.text_disabled(format!("  {}", name.to_string_lossy()));
+        }
         if let Some(notice) = cx.notice {
             ui.text(format!("   {notice}"));
         }

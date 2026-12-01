@@ -15,8 +15,9 @@ engine_camera.workspace = true
 engine_render.workspace = true
 engine_memory.workspace = true
 engine_editor = { workspace = true, optional = true }
+engine_time = { workspace = true, optional = true }
 
 [features]
 # Enables the `--gui on` scenario (Dear ImGui overlay cost).
 default = []
-editor = ["dep:engine_editor"]
+editor = ["dep:engine_editor", "dep:engine_time"]

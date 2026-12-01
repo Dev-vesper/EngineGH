@@ -4,6 +4,7 @@
 //! Frame flow: `handle_event` for every window event, `update_stats` once per frame, then
 //! `draw` from inside the renderer's overlay pass. UI edits take effect on the next frame.
 
+mod file_dialog;
 mod panels;
 mod state;
 mod stats;
@@ -16,6 +17,7 @@ use dear_imgui_rs::{ConfigFlags, Context};
 use dear_imgui_wgpu::{FramebufferExtent, WgpuInitInfo, WgpuRenderer};
 use dear_imgui_winit::{HiDpiMode, WinitPlatform};
 use engine_render::wgpu;
+use file_dialog::{Purpose, SceneDialog};
 use state::EditorState;
 use winit::event::{ElementState, WindowEvent};
 use winit::keyboard::{KeyCode, PhysicalKey};
@@ -53,6 +55,7 @@ pub struct Editor {
     /// Short status message shown in the menu bar, with its creation time.
     notice: Option<(String, Instant)>,
     state: EditorState,
+    dialog: Option<SceneDialog>,
     stats: FrameStats,
     memory: MemorySampler,
     adapter_label: String,
@@ -93,6 +96,7 @@ impl Editor {
             pending_load: false,
             notice: None,
             state: EditorState::default(),
+            dialog: None,
             stats: FrameStats::new(),
             memory: MemorySampler::new(),
             adapter_label: format!("{} ({:?}, {:?})", adapter.name, adapter.device_type, adapter.backend),
@@ -205,10 +209,27 @@ impl Editor {
                 memory: &memory,
                 adapter: &self.adapter_label,
                 notice: self.notice.as_ref().map(|(m, _)| m.as_str()),
+                scene_path: data.scene_path,
             },
             data,
             out,
         );
+
+        if let Some(purpose) = self.state.dialog_request.take() {
+            if self.dialog.is_none() {
+                self.dialog = Some(SceneDialog::open(purpose, data.scene_path));
+            }
+        }
+        if let Some(dialog) = self.dialog.as_mut() {
+            if let Some(result) = dialog.draw(ui) {
+                match (dialog.purpose, result) {
+                    (Purpose::Open, Some(path)) => out.open_scene = Some(path),
+                    (Purpose::SaveAs, Some(path)) => out.save_scene_as = Some(path),
+                    (_, None) => {}
+                }
+                self.dialog = None;
+            }
+        }
         if let Err(e) = self.platform.prepare_render(ui, &self.window) {
             log::error!("imgui prepare_render failed: {e}");
         }
