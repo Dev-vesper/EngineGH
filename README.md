@@ -128,6 +128,19 @@ cargo test --workspace   # همه‌چیز
 
 Rust جدید (wgpu 30)، کامپایلر C++ (برای ImGui). روی دبیان: `build-essential`.
 
+### ساخت روی ویندوز
+
+هدف Rust فعال را با `rustc -Vv` بررسی کنید. اگر `host` برابر `x86_64-pc-windows-gnu` است، خطای `dlltool.exe: program not found` یعنی ابزارهای GNU ویندوز نصب نیستند یا در `PATH` قرار ندارند؛ این خطا از کد پروژه نیست.
+
+یکی از این دو روش را انتخاب کنید:
+
+- **MSVC (پیشنهادی):** Visual Studio یا Build Tools را با workload «Desktop development with C++» نصب کنید، سپس:
+  ```powershell
+  rustup toolchain install stable-x86_64-pc-windows-msvc
+  cargo +stable-x86_64-pc-windows-msvc run -p sandbox --release
+  ```
+- **GNU فعلی:** در MSYS2 ترمینال MinGW 64-bit، `pacman -S --needed mingw-w64-x86_64-binutils` را اجرا کنید. سپس مسیر `C:\msys64\mingw64\bin` را به `PATH` ویندوز اضافه کرده و یک PowerShell جدید باز کنید. بررسی کنید `Get-Command dlltool.exe` ابزار را پیدا کند و دوباره `cargo run -p sandbox --release` را اجرا کنید.
+
 ## قواعد و تصمیم‌ها
 
 - `docs/ENGINEERING.md`: قواعد مهندسی موتور (حافظه، `unsafe`، وابستگی، تست، فرمت داده)، مدل حافظه، اندازه‌گیری پایه و بدهی‌های شناخته‌شده.
