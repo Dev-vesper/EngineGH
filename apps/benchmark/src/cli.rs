@@ -16,6 +16,9 @@ OPTIONS (comma-separated lists produce the full cross product, one process per s
     --gui <on|off,..>    Dear ImGui overlay (needs --features editor)  [default: off]
     --frames <N>         measured frames per scenario [default: 600]
     --warmup <N>         warm-up frames, not measured [default: 120]
+    --max-allocs-per-frame <N>
+                         allocation budget: exit with an error if any scenario averages more
+                         Rust-heap allocations per frame (the report is still written)
     --out <PATH>         report path [default: benchmarks/results/bench-<unix-time>.json]
     -h, --help
 
@@ -32,6 +35,7 @@ pub struct Matrix {
     pub frames: u32,
     pub warmup: u32,
     pub out: Option<PathBuf>,
+    pub max_allocs_per_frame: Option<f64>,
 }
 
 impl Default for Matrix {
@@ -44,6 +48,7 @@ impl Default for Matrix {
             frames: 600,
             warmup: 120,
             out: None,
+            max_allocs_per_frame: None,
         }
     }
 }
@@ -107,6 +112,13 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
             "--frames" => m.frames = value.parse().map_err(|_| format!("invalid --frames '{value}'"))?,
             "--warmup" => m.warmup = value.parse().map_err(|_| format!("invalid --warmup '{value}'"))?,
             "--out" => m.out = Some(PathBuf::from(value)),
+            "--max-allocs-per-frame" => {
+                let budget: f64 = value.parse().map_err(|_| format!("invalid --max-allocs-per-frame '{value}'"))?;
+                if !budget.is_finite() || budget < 0.0 {
+                    return Err("--max-allocs-per-frame must be a non-negative number".into());
+                }
+                m.max_allocs_per_frame = Some(budget);
+            }
             other => return Err(format!("unknown option '{other}'")),
         }
     }

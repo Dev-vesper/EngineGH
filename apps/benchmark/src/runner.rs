@@ -212,6 +212,7 @@ impl App for BenchApp {
                 instances: &self.scene.instances,
                 selected: None,
                 scene_path: std::path::Path::new(""),
+                frame_arena: Default::default(),
                 render: status,
             };
             // The benchmark scene is fixed: UI requests are discarded.

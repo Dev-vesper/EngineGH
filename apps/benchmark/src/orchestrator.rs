@@ -8,7 +8,9 @@ use std::process::{Command, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::cli::Matrix;
-use crate::report::{ChildOutput, EnvironmentReport, Report, ScenarioReport, ScenarioSpec, SCHEMA_VERSION};
+use crate::report::{
+    budget_violations, ChildOutput, EnvironmentReport, Report, ScenarioReport, ScenarioSpec, SCHEMA_VERSION,
+};
 
 fn on_off(b: bool) -> &'static str {
     if b { "on" } else { "off" }
@@ -88,6 +90,19 @@ pub fn run(m: &Matrix) -> Result<PathBuf, String> {
     let file = File::create(&path).map_err(|e| format!("cannot create {}: {e}", path.display()))?;
     serde_json::to_writer_pretty(BufWriter::new(file), &report).map_err(|e| format!("cannot write report: {e}"))?;
 
+    if let Some(max) = m.max_allocs_per_frame {
+        let violations = budget_violations(&report, max);
+        if !violations.is_empty() {
+            for v in &violations {
+                eprintln!("BUDGET EXCEEDED  {v}");
+            }
+            return Err(format!(
+                "allocation budget exceeded in {} scenario(s); report written to {}",
+                violations.len(),
+                path.display()
+            ));
+        }
+    }
     if report.results.iter().any(|r| r.error.is_some()) {
         return Err(format!("some scenarios failed; partial report written to {}", path.display()));
     }

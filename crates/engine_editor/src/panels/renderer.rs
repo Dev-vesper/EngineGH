@@ -1,14 +1,22 @@
 use dear_imgui_rs::Ui;
+use engine_memory::FrameArena;
 use engine_render::{RenderStatus, SAMPLE_COUNTS};
 
 use crate::state::EditorOutput;
 
 const SAMPLE_LABELS: [&str; 4] = ["Off (x1)", "x2", "x4", "x8"];
 
-pub(super) fn draw(ui: &Ui, adapter: &str, status: &RenderStatus, instances: usize, out: &mut EditorOutput) {
-    ui.text_wrapped(format!("Adapter: {adapter}"));
-    ui.text(format!("Surface: {}x{}", status.size.0, status.size.1));
-    ui.text(format!("Instances: {instances}"));
+pub(super) fn draw(
+    ui: &Ui,
+    adapter: &str,
+    status: &RenderStatus,
+    instances: usize,
+    out: &mut EditorOutput,
+    arena: &FrameArena,
+) {
+    ui.text_wrapped(arena.fmt(format_args!("Adapter: {adapter}")));
+    ui.text(arena.fmt(format_args!("Surface: {}x{}", status.size.0, status.size.1)));
+    ui.text(arena.fmt(format_args!("Instances: {instances}")));
     ui.separator();
 
     let mut vsync = status.vsync;

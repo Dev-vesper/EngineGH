@@ -62,6 +62,9 @@ pub trait App {
     /// `raw_window_handle::{HasWindowHandle, HasDisplayHandle}`.
     fn init(&mut self, window: Arc<Window>);
     fn resize(&mut self, size: PhysicalSize<u32>);
+    /// Start of every rendered frame, before any `fixed_update`: reset per-frame arenas here.
+    fn begin_frame(&mut self) {}
+
     /// Simulation step at a constant rate (`WindowConfig::fixed_hz`). Runs zero or more times per
     /// frame, before `update`. Put gameplay and physics here.
     fn fixed_update(&mut self, _dt: f32) {}
@@ -210,6 +213,7 @@ impl<A: App> ApplicationHandler for Runner<A> {
                 if size.width == 0 || size.height == 0 {
                     return; // minimised
                 }
+                self.app.begin_frame();
                 let plan = self.fixed.advance(f64::from(dt));
                 self.dropped_seconds += plan.dropped_seconds;
                 if self.dropped_seconds > 0.0 && self.last_drop_warning.elapsed().as_secs() >= 1 {

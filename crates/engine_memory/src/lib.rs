@@ -1,15 +1,39 @@
-//! Heap accounting shared by the editor and the benchmark.
+//! Memory tools shared by the engine: a per-frame arena ([`FrameArena`]) and heap accounting
+//! ([`TrackingAllocator`]) used by the editor and the benchmark.
 //!
 //! `TrackingAllocator` measures every Rust-side allocation. Memory allocated by C/C++ code
 //! (Dear ImGui, GPU drivers) bypasses it; compare with the process RSS to see that remainder.
 
+mod arena;
+
+pub use arena::{ArenaStats, FrameArena};
+
 use std::alloc::{GlobalAlloc, Layout, System};
+use std::cell::Cell;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 static CURRENT: AtomicUsize = AtomicUsize::new(0);
 static PEAK: AtomicUsize = AtomicUsize::new(0);
 static ALLOC_COUNT: AtomicUsize = AtomicUsize::new(0);
+
+thread_local! {
+    // Const-initialised and without a destructor, so touching it never allocates: safe to use
+    // from inside the global allocator.
+    static THREAD_ALLOCS: Cell<usize> = const { Cell::new(0) };
+}
+
+#[inline]
+fn count_thread_alloc() {
+    let _ = THREAD_ALLOCS.try_with(|c| c.set(c.get() + 1));
+}
+
+/// Allocations made so far by the *calling thread* (needs `TrackingAllocator` installed).
+/// Unlike the global counters this is immune to other threads, so it can measure a region of
+/// code exactly even while other tests or worker threads run.
+pub fn thread_alloc_count() -> usize {
+    THREAD_ALLOCS.try_with(Cell::get).unwrap_or(0)
+}
 
 /// Install with `#[global_allocator] static A: TrackingAllocator = TrackingAllocator;`
 pub struct TrackingAllocator;
@@ -29,6 +53,7 @@ unsafe impl GlobalAlloc for TrackingAllocator {
         if !ptr.is_null() {
             grow(layout.size());
             ALLOC_COUNT.fetch_add(1, Ordering::Relaxed);
+            count_thread_alloc();
         }
         ptr
     }
@@ -38,6 +63,7 @@ unsafe impl GlobalAlloc for TrackingAllocator {
         if !ptr.is_null() {
             grow(layout.size());
             ALLOC_COUNT.fetch_add(1, Ordering::Relaxed);
+            count_thread_alloc();
         }
         ptr
     }
@@ -56,6 +82,7 @@ unsafe impl GlobalAlloc for TrackingAllocator {
                 CURRENT.fetch_sub(layout.size() - new_size, Ordering::Relaxed);
             }
             ALLOC_COUNT.fetch_add(1, Ordering::Relaxed);
+            count_thread_alloc();
         }
         new_ptr
     }

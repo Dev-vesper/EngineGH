@@ -1,5 +1,6 @@
 use dear_imgui_rs::Ui;
 use engine_camera::FlyCamera;
+use engine_memory::FrameArena;
 use engine_render::Instance;
 use glam::{EulerRot, Mat4, Quat, Vec3, Vec4};
 
@@ -22,8 +23,9 @@ pub(super) fn draw(
     camera: &FlyCamera,
     selected: Option<usize>,
     out: &mut EditorOutput,
+    arena: &FrameArena,
 ) {
-    ui.text(format!("Instances: {}", instances.len()));
+    ui.text(arena.fmt(format_args!("Instances: {}", instances.len())));
 
     if ui.button("Add cube") {
         out.scene = SceneOp::Add {

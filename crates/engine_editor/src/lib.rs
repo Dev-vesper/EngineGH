@@ -23,7 +23,7 @@ use winit::event::{ElementState, WindowEvent};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Window, WindowId};
 
-use engine_memory::MemorySampler;
+use engine_memory::{FrameArena, MemorySampler};
 pub use state::{EditorOutput, InspectorData, SceneOp, SelectRequest};
 pub use stats::FrameStats;
 
@@ -56,6 +56,8 @@ pub struct Editor {
     notice: Option<(String, Instant)>,
     state: EditorState,
     dialog: Option<SceneDialog>,
+    /// Transient UI strings; reset at the start of every `draw`.
+    arena: FrameArena,
     stats: FrameStats,
     memory: MemorySampler,
     adapter_label: String,
@@ -97,6 +99,7 @@ impl Editor {
             notice: None,
             state: EditorState::default(),
             dialog: None,
+            arena: FrameArena::with_capacity(16 * 1024),
             stats: FrameStats::new(),
             memory: MemorySampler::new(),
             adapter_label: format!("{} ({:?}, {:?})", adapter.name, adapter.device_type, adapter.backend),
@@ -194,6 +197,7 @@ impl Editor {
             return;
         }
 
+        self.arena.reset();
         out.save_scene |= std::mem::take(&mut self.pending_save);
         out.load_scene |= std::mem::take(&mut self.pending_load);
         if self.notice.as_ref().is_some_and(|(_, at)| at.elapsed() > NOTICE_DURATION) {
@@ -210,6 +214,8 @@ impl Editor {
                 adapter: &self.adapter_label,
                 notice: self.notice.as_ref().map(|(m, _)| m.as_str()),
                 scene_path: data.scene_path,
+                arena: &self.arena,
+                frame_arena: data.frame_arena,
             },
             data,
             out,

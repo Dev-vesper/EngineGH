@@ -123,6 +123,10 @@ impl<G: Game> App for EngineApp<G> {
         }
     }
 
+    fn begin_frame(&mut self) {
+        self.engine.frame.reset();
+    }
+
     fn fixed_update(&mut self, dt: f32) {
         if !self.engine.sim.should_step() {
             return;
@@ -171,6 +175,7 @@ impl<G: Game> App for EngineApp<G> {
                 instances: &self.instances,
                 selected,
                 scene_path: &self.scene_path,
+                frame_arena: self.engine.frame.stats(),
                 render: status,
             };
             let mut out = EditorOutput::default();

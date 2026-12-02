@@ -584,6 +584,9 @@ dependencies = [
 [[package]]
 name = "engine_memory"
 version = "0.1.0"
+dependencies = [
+ "bumpalo",
+]
 
 [[package]]
 name = "engine_platform"
@@ -2110,6 +2113,7 @@ dependencies = [
  "benchmark",
  "crc32fast",
  "engine_camera",
+ "engine_memory",
  "engine_raycast",
  "engine_render",
  "engine_scene",

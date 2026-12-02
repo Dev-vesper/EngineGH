@@ -8,6 +8,7 @@ publish = false
 [dev-dependencies]
 glam.workspace = true
 engine_camera.workspace = true
+engine_memory.workspace = true
 engine_raycast.workspace = true
 engine_render.workspace = true
 engine_scene.workspace = true

@@ -59,3 +59,30 @@ fn matrix_round_trip() {
     assert!((r.scale - t.scale).length() < 1e-5);
     assert!(r.rotation.angle_between(t.rotation) < 1e-4);
 }
+
+/// Heap allocations made by the calling thread while `f` runs.
+fn allocs_during(f: impl FnOnce()) -> usize {
+    let before = engine_memory::thread_alloc_count();
+    f();
+    engine_memory::thread_alloc_count() - before
+}
+
+#[test]
+fn steady_state_extract_and_snapshot_do_not_allocate() {
+    let mut w = World::new();
+    for i in 0..2000 {
+        spawn_cube(&mut w, Transform::from_position(Vec3::new(i as f32, 0.0, 0.0)), WHITE);
+    }
+    let (mut instances, mut entities) = (Vec::new(), Vec::new());
+    extract_instances(&w, 0.5, &mut instances, &mut entities); // sizes the buffers
+    snapshot_transforms(&mut w);
+
+    let allocs = allocs_during(|| {
+        for _ in 0..100 {
+            snapshot_transforms(&mut w);
+            extract_instances(&w, 0.5, &mut instances, &mut entities);
+        }
+    });
+    assert_eq!(allocs, 0, "per-frame ECS work must reuse its buffers");
+    assert_eq!(instances.len(), 2000);
+}

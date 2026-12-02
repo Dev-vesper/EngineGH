@@ -22,12 +22,14 @@ pub mod prelude {
     pub use engine_scene::{
         LoadReport, Persist, SceneError, SceneRegistry, spawn_cube, Entity, PreviousTransform, RenderCube, Transform, World,
     };
+    pub use engine_memory::FrameArena;
     pub use engine_time::SimControl;
     pub use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
 }
 
 use engine_camera::FlyCamera;
 use engine_render::{Environment, RendererConfig};
+use engine_memory::FrameArena;
 use engine_platform::GrabMode;
 use engine_scene::{Entity, World};
 use std::path::PathBuf;
@@ -85,6 +87,9 @@ pub struct Engine {
     pub camera: FlyCamera,
     pub env: Environment,
     pub sim: SimControl,
+    /// Per-frame scratch memory, reset by the engine at the start of every frame. Allocate
+    /// transient data here instead of the heap; nothing may be kept across frames.
+    pub frame: FrameArena,
     /// Entity picked in the viewport (editor); also settable by game code.
     pub selected: Option<Entity>,
     /// Components a scene file can contain. Register your own in `Game::setup`.
@@ -100,6 +105,7 @@ impl Engine {
             camera: FlyCamera::new(Vec3::new(0.0, 5.0, 20.0), 0.0, -0.2),
             env: Environment::default(),
             sim: SimControl::default(),
+            frame: FrameArena::new(),
             selected: None,
             registry: SceneRegistry::with_engine_components(),
             quit: false,

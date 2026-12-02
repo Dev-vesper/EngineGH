@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use engine_camera::FlyCamera;
+use engine_memory::ArenaStats;
 use engine_render::{Environment, Instance, RenderStatus};
 use engine_time::SimControl;
 use glam::{Mat4, Quat, Vec4};
@@ -17,6 +18,8 @@ pub struct InspectorData<'a> {
     pub selected: Option<usize>,
     /// Scene file currently associated with the editor (target of Save / Reload).
     pub scene_path: &'a Path,
+    /// Statistics of the game's per-frame arena (`Engine::frame`).
+    pub frame_arena: ArenaStats,
     pub render: RenderStatus,
 }
 

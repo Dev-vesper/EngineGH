@@ -13,7 +13,7 @@ crates/   خود انجین (کتابخانه‌ها)
   engine_time       FixedTimestep و SimControl (مکث / گام‌به‌گام / سرعت زمان)
   engine_tetve      کانتینر باینری `.tetve` (هدر، چانک، فهرست انتهایی، CRC، LZ4) — مستقل از ECS
   engine_scene      کامپوننت‌ها (Transform...)، اتصال ECS به رندر، ذخیره/بارگذاری صحنه روی `.tetve`
-  engine_memory     ردیاب heap
+  engine_memory     `FrameArena` (حافظه‌ی گذرای هر فریم) و ردیاب heap
   engine_editor     ادیتور ImGui داخل برنامه (پنل‌ها)
   engine_app        لایه‌ی چارچوب: پنجره + رندر + ادیتور + ECS پشت trait ‏`Game`
 tests/    تمام تست‌های واحد انجین (کریت `tests`؛ فقط از API عمومی استفاده می‌کند)
@@ -45,6 +45,16 @@ cargo run -p mygame --release
 
 `Engine` شامل `world` (ECS)، `camera`، `env`، `sim` و `quit` است و همه‌ی فیلدها public هستند.
 کامپوننت یک struct ساده است و سیستم یک تابع روی `World` (نمونه: `spin_system` در sandbox).
+
+## حافظه‌ی گذرا (`Engine::frame`)
+
+داده‌ای که فقط در همین فریم لازم است (رشته‌ی موقت، فهرست scratch) را به‌جای heap در `engine.frame` بگیرید؛ موتور آن را در شروع هر فریم reset می‌کند و ارجاعی از آن نباید از فریم بیرون بماند (borrow checker اجازه نمی‌دهد):
+
+```rust
+fn update(&mut self, engine: &mut Engine, _input: &Input, dt: f32) {
+    let label = engine.frame.fmt(format_args!("dt = {dt:.4}"));   // بدون تخصیص heap در حالت پایدار
+}
+```
 
 ## ادیتور داخل بازی
 
@@ -117,6 +127,12 @@ cargo test --workspace   # همه‌چیز
 ## نیازمندی‌ها
 
 Rust جدید (wgpu 30)، کامپایلر C++ (برای ImGui). روی دبیان: `build-essential`.
+
+## قواعد و تصمیم‌ها
+
+- `docs/ENGINEERING.md`: قواعد مهندسی موتور (حافظه، `unsafe`، وابستگی، تست، فرمت داده)، مدل حافظه، اندازه‌گیری پایه و بدهی‌های شناخته‌شده.
+- `docs/adr/`: رکورد تصمیم‌های معماری و وابستگی‌ها.
+- `docs/TETVE.md`: مشخصات فرمت فایل.
 
 ## لایسنس
 

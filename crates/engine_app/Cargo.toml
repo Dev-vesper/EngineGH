@@ -15,8 +15,8 @@ engine_render.workspace = true
 engine_scene.workspace = true
 engine_time.workspace = true
 engine_editor = { workspace = true, optional = true }
-engine_memory = { workspace = true, optional = true }
+engine_memory.workspace = true
 
 [features]
 # In-process editor overlay (Dear ImGui) + heap tracking. Games forward this feature.
-editor = ["dep:engine_editor", "dep:engine_memory"]
+editor = ["dep:engine_editor"]

@@ -106,3 +106,22 @@ pub struct Report {
     pub environment: Option<EnvironmentReport>,
     pub results: Vec<ScenarioReport>,
 }
+
+/// One message per scenario whose average allocations per frame exceed `max_allocs_per_frame`.
+/// Failed scenarios (no measurements) are not budget violations; they are reported as errors.
+pub fn budget_violations(report: &Report, max_allocs_per_frame: f64) -> Vec<String> {
+    report
+        .results
+        .iter()
+        .filter_map(|r| {
+            let allocs = r.measurements.as_ref()?.memory.allocs_per_frame;
+            (allocs > max_allocs_per_frame).then(|| {
+                let s = &r.scenario;
+                format!(
+                    "instances={} msaa={} vsync={} gui={}: {allocs:.1} allocs/frame > budget {max_allocs_per_frame:.1}",
+                    s.instances, s.msaa_samples, s.vsync, s.gui
+                )
+            })
+        })
+        .collect()
+}

@@ -10,7 +10,7 @@ mod scene;
 mod simulation;
 
 use dear_imgui_rs::{Condition, Ui, WindowFlags};
-use engine_memory::MemoryStats;
+use engine_memory::{ArenaStats, FrameArena, MemoryStats};
 use glam::Vec3;
 
 use crate::file_dialog::Purpose;
@@ -28,6 +28,9 @@ pub(crate) struct PanelContext<'a> {
     pub adapter: &'a str,
     pub notice: Option<&'a str>,
     pub scene_path: &'a std::path::Path,
+    /// Transient allocations of this frame's UI text (no heap allocation per label).
+    pub arena: &'a FrameArena,
+    pub frame_arena: ArenaStats,
 }
 
 /// A titled, closable window placed once on first use that always fits its content (panels
@@ -81,18 +84,18 @@ pub(crate) fn draw_all(
     let top = MENU_BAR_HEIGHT + MARGIN;
     let p = &mut state.panels;
 
-    panel(ui, "Performance", &mut p.performance, [left, top], || performance::draw(ui, cx.stats));
+    panel(ui, "Performance", &mut p.performance, [left, top], || performance::draw(ui, cx.stats, cx.arena));
     panel(ui, "Renderer", &mut p.renderer, [left, top + 130.0], || {
-        renderer::draw(ui, cx.adapter, &data.render, data.instances.len(), out)
+        renderer::draw(ui, cx.adapter, &data.render, data.instances.len(), out, cx.arena)
     });
-    panel(ui, "Memory", &mut p.memory, [left, top + 300.0], || memory::draw(ui, cx.memory));
+    panel(ui, "Memory", &mut p.memory, [left, top + 300.0], || memory::draw(ui, cx.memory, cx.frame_arena, cx.arena));
     panel(ui, "Simulation", &mut p.simulation, [left, top + 455.0], || simulation::draw(ui, data.sim));
     panel(ui, "Camera", &mut p.camera, [right, top], || camera::draw(ui, data.camera, out));
     panel(ui, "Environment", &mut p.environment, [right, top + 250.0], || {
         environment::draw(ui, data.env, out)
     });
     panel(ui, "Scene", &mut p.scene, [right, top + 395.0], || {
-        scene::draw(ui, &mut state.selection, data.instances, data.camera, data.selected, out)
+        scene::draw(ui, &mut state.selection, data.instances, data.camera, data.selected, out, cx.arena)
     });
     panel(ui, "Controls", &mut state.panels.help, [left, top], || help::draw(ui));
 }
@@ -131,12 +134,12 @@ fn draw_menu_bar(ui: &Ui, state: &mut EditorState, cx: &PanelContext<'_>, out: &
             ui.menu_item_toggle_no_shortcut("Scene", &mut p.scene, true);
             ui.menu_item_toggle_no_shortcut("Controls", &mut p.help, true);
         }
-        ui.text_disabled(format!("  {:.0} FPS", cx.stats.fps()));
+        ui.text_disabled(cx.arena.fmt(format_args!("  {:.0} FPS", cx.stats.fps())));
         if let Some(name) = cx.scene_path.file_name() {
-            ui.text_disabled(format!("  {}", name.to_string_lossy()));
+            ui.text_disabled(cx.arena.fmt(format_args!("  {}", name.to_string_lossy())));
         }
         if let Some(notice) = cx.notice {
-            ui.text(format!("   {notice}"));
+            ui.text(cx.arena.fmt(format_args!("   {notice}")));
         }
     });
 }
